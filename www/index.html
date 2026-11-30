@@ -75,7 +75,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--plum);color:var(
     <div class="dev">चिड़िया उड़</div>
     <p>Fingers on the chowki. Lift only when something that really flies is called.</p>
     <ol>
-      <li>Press and hold the big button (or Space) to put your finger down.</li>
+      <li>Press and hold the big button<span class="kb"> (or Space)</span> to put your finger down.</li>
       <li>It flies, like <b>Tota</b> or <b>Hawai Jahaz</b>? Lift before the bar runs out. Faster lift, more points.</li>
       <li>It can't fly, like <b>Haathi</b> or <b>Kursi</b>? Keep holding till the bar ends. Watch out for tricks.</li>
     </ol>
@@ -257,7 +257,7 @@ $('play').addEventListener('click',()=>{unlockAudio();$('title').classList.add('
 $('again').addEventListener('click',()=>{unlockAudio();G.games++;$('over').classList.add('hidden');setHold(false);reset()});
 $('cont').addEventListener('click',()=>{$('over').classList.add('hidden');
   {G.usedCont=true;G.lives=1;G.dead=false;hud();setHold(false);say('One more life. Chalo!','good');G.state='wait';ais.forEach(a=>{a.target=0;a.react=null});setTimeout(()=>{if(G.state==='wait')say('Hold your finger down')},1200)}});
-try{if(window.Capacitor&&window.Capacitor.isNativePlatform()){document.querySelector('.hint').textContent='Drag the courtyard to look around'}}catch(e){}
+try{if(window.Capacitor&&window.Capacitor.isNativePlatform()){document.querySelector('.hint').textContent='Drag the courtyard to look around';document.querySelectorAll('.kb').forEach(e=>e.remove())}}catch(e){}
 setVoiceBtn();hud();$('titleBest').textContent=G.best?'Your best: '+G.best:'';
 document.fonts&&document.fonts.load('800 38px "Baloo 2"').then(redrawTags,redrawTags);redrawTags();
 

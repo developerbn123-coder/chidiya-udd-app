@@ -14,6 +14,16 @@ Is project mein koi ad nahi hai, aur app koi data collect nahi karti.
 
 Naya test APK install karne se pehle phone se purani app uninstall karo (har test build ki signature alag hoti hai).
 
+## Icon aur splash screen
+
+- Source images: `assets/` (icon-only.png, icon-foreground.png, icon-background.png, splash.png)
+- Har size mein bani files: `resources/`. `scripts/patch-native.js` inhe har build mein app mein daal deta hai.
+- Naya icon banana ho to `assets/` ki images badlo, phir: `npx @capacitor/assets generate --android --ios`, aur bani files `resources/` mein copy karo.
+
+## Version number
+
+`package.json` ka `version` app ka versionName hai (jaise 1.0.0). versionCode GitHub ka run number hai, isliye har build mein apne aap badhta hai, jaisa Play Store maangta hai.
+
 ## Website
 
 `https://developerbn123-coder.github.io/chidiya-udd-app/`
