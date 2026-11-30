@@ -16,7 +16,6 @@
 html,body{margin:0;height:100%;overflow:hidden;background:var(--plum);color:var(--cream);font:16px/1.4 "Baloo 2",system-ui,sans-serif}
 #cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
 .hud{position:fixed;inset:0;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;padding:calc(env(safe-area-inset-top) + 12px) calc(env(safe-area-inset-right) + 12px) calc(env(safe-area-inset-bottom) + 14px) calc(env(safe-area-inset-left) + 12px)}
-body.banner .hud{padding-bottom:calc(env(safe-area-inset-bottom) + 70px)}
 .top{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:start}.top>.panel{justify-self:start}
 .panel{background:var(--panel);border-radius:16px;padding:8px 14px;backdrop-filter:blur(6px);box-shadow:0 6px 20px rgba(0,0,0,.35)}
 .lbl{font-size:13px;opacity:.75}.big{font-size:32px;font-weight:800;line-height:1}.sub{font-size:13px;opacity:.8}
@@ -90,52 +89,17 @@ body.banner .hud{padding-bottom:calc(env(safe-area-inset-bottom) + 70px)}
     <h1>Aap out!</h1>
     <div class="dev" id="overWhy"></div>
     <div class="stat"><div>Score<b id="ovScore">0</b></div><div>Best<b id="ovBest">0</b></div><div>Rounds<b id="ovRounds">0</b></div></div>
-    <button class="btn alt" id="cont" type="button">Extra life (watch ad)</button>
+    <button class="btn alt" id="cont" type="button">Ek aur mauka</button>
     <button class="btn" id="again" type="button">Play again</button>
   </div>
 </div>
 
-<div class="ov hidden" id="adov">
-  <div class="card">
-    <h1 id="adCount">3</h1>
-    <p><b>Ad break</b></p>
-    <p class="small">In the Android and iOS app, a rewarded AdMob video plays here. In this web preview it's a short placeholder.</p>
-  </div>
-</div>
 
 <script src="three.min.js"></script>
-<script src="ads-config.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
 if(!window.THREE){$('msg').textContent='Could not load the 3D engine. Check your connection and reload.';throw new Error('THREE missing')}
-
-/* ---------- Ads (Google AdMob via @capacitor-community/admob) ----------
-   Test unit IDs below are Google's official test ads. Replace with your own before release. */
-const AC=window.AD_CONFIG||{};
-const AD_TESTING=AC.testing!==false;
-const AD_EVERY=AC.interstitialEveryNGames||3;
-const AD_IDS=(AC.android&&AC.ios)?{android:AC.android,ios:AC.ios}:{
-  android:{banner:'ca-app-pub-3940256099942544/6300978111',interstitial:'ca-app-pub-3940256099942544/1033173712',rewarded:'ca-app-pub-3940256099942544/5224354917'},
-  ios:{banner:'ca-app-pub-3940256099942544/2934735716',interstitial:'ca-app-pub-3940256099942544/4411468910',rewarded:'ca-app-pub-3940256099942544/1712485313'}
-};
-const Ads={
-  ready:false,
-  plugin(){try{const C=window.Capacitor;return (C&&C.isNativePlatform&&C.isNativePlatform()&&C.Plugins&&C.Plugins.AdMob)||null}catch(e){return null}},
-  ids(){let p='android';try{p=window.Capacitor.getPlatform()}catch(e){}return AD_IDS[p]||AD_IDS.android},
-  async init(){const A=this.plugin();if(!A||this.ready)return;this.ready=true;
-    try{await A.initialize({initializeForTesting:AD_TESTING,tagForChildDirectedTreatment:!!AC.childDirected,tagForUnderAgeOfConsent:!!AC.childDirected,maxAdContentRating:AC.maxAdContentRating||'General'});
-      try{const ci=await A.requestConsentInfo();if(ci.isConsentFormAvailable&&ci.status==='REQUIRED')await A.showConsentForm()}catch(e){console.warn('consent',e)}
-      try{if(window.Capacitor.getPlatform()==='ios'){const t=await A.trackingAuthorizationStatus();if(t.status==='notDetermined')await A.requestTrackingAuthorization()}}catch(e){console.warn('att',e)}
-      await A.showBanner({adId:this.ids().banner,adSize:'ADAPTIVE_BANNER',position:'BOTTOM_CENTER',margin:0,isTesting:AD_TESTING});
-      document.body.classList.add('banner')}catch(e){console.warn('banner',e)}},
-  async interstitial(){const A=this.plugin();if(!A)return;
-    try{await A.prepareInterstitial({adId:this.ids().interstitial,isTesting:AD_TESTING});await A.showInterstitial()}catch(e){console.warn('interstitial',e)}},
-  async rewarded(){const A=this.plugin();if(!A)return webAd();
-    try{await A.prepareRewardVideoAd({adId:this.ids().rewarded,isTesting:AD_TESTING});const r=await A.showRewardVideoAd();return !!r}catch(e){console.warn('rewarded',e);return false}}
-};
-function webAd(){return new Promise(res=>{const o=$('adov');let n=3;$('adCount').textContent=n;o.classList.remove('hidden');
-  const t=setInterval(()=>{n--;$('adCount').textContent=n;if(n<=0){clearInterval(t);o.classList.add('hidden');res(true)}},1000)})}
 
 function haptic(ms){try{const H=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.Haptics;if(H&&window.Capacitor.isNativePlatform()){H.impact({style:ms>80?'HEAVY':'LIGHT'});return}}catch(e){}try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}}
 
@@ -289,11 +253,10 @@ addEventListener('keyup',e=>{if(e.code==='Space'){e.preventDefault();setHold(fal
 addEventListener('blur',()=>setHold(false));
 $('voice').addEventListener('click',()=>{voiceOn=!voiceOn;if(!voiceOn)stopSpeak();try{localStorage.setItem('cu_voice',voiceOn?'1':'0')}catch(e){}setVoiceBtn()});
 function unlockAudio(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume()}catch(e){}}
-$('play').addEventListener('click',()=>{unlockAudio();Ads.init();$('title').classList.add('hidden');reset()});
-$('again').addEventListener('click',async()=>{unlockAudio();G.games++;$('over').classList.add('hidden');if(G.games%AD_EVERY===0)await Ads.interstitial();setHold(false);reset()});
-$('cont').addEventListener('click',async()=>{$('over').classList.add('hidden');const ok=await Ads.rewarded();
-  if(ok){G.usedCont=true;G.lives=1;G.dead=false;hud();setHold(false);say('One more life. Chalo!','good');G.state='wait';ais.forEach(a=>{a.target=0;a.react=null});setTimeout(()=>{if(G.state==='wait')say('Hold your finger down')},1200)}
-  else gameOver()});
+$('play').addEventListener('click',()=>{unlockAudio();$('title').classList.add('hidden');reset()});
+$('again').addEventListener('click',()=>{unlockAudio();G.games++;$('over').classList.add('hidden');setHold(false);reset()});
+$('cont').addEventListener('click',()=>{$('over').classList.add('hidden');
+  {G.usedCont=true;G.lives=1;G.dead=false;hud();setHold(false);say('One more life. Chalo!','good');G.state='wait';ais.forEach(a=>{a.target=0;a.react=null});setTimeout(()=>{if(G.state==='wait')say('Hold your finger down')},1200)}});
 try{if(window.Capacitor&&window.Capacitor.isNativePlatform()){document.querySelector('.hint').textContent='Drag the courtyard to look around'}}catch(e){}
 setVoiceBtn();hud();$('titleBest').textContent=G.best?'Your best: '+G.best:'';
 document.fonts&&document.fonts.load('800 38px "Baloo 2"').then(redrawTags,redrawTags);redrawTags();
