@@ -144,7 +144,17 @@ let actx=null,voiceOn=true;
 try{voiceOn=localStorage.getItem('cu_voice')!=='0'}catch(e){}
 function tone(f,d,type,vol,delay){if(!actx)return;const t=actx.currentTime+(delay||0),o=actx.createOscillator(),g=actx.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(vol||.15,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(actx.destination);o.start(t);o.stop(t+d)}
 const sGood=()=>{tone(660,.12,'triangle');tone(990,.18,'triangle',.15,.09)},sBad=()=>{tone(180,.35,'sawtooth',.12);tone(120,.4,'square',.06,.05)},sTick=()=>tone(440,.05,'sine',.06);
-function speak(txt){if(!voiceOn)return;try{const s=window.speechSynthesis;s.cancel();const u=new SpeechSynthesisUtterance(txt);u.lang='hi-IN';u.rate=1.15;u.pitch=1.1;s.speak(u)}catch(e){}}
+/* Voice: phone app uses the native text-to-speech plugin (Android/iOS WebView has no speechSynthesis); browser uses speechSynthesis */
+let ttsLang=null;
+function nativeTTS(){try{const C=window.Capacitor;return (C&&C.isNativePlatform&&C.isNativePlatform()&&C.Plugins&&C.Plugins.TextToSpeech)||null}catch(e){return null}}
+function stopSpeak(){const T=nativeTTS();if(T){T.stop().catch(()=>{});return}try{window.speechSynthesis.cancel()}catch(e){}}
+function speak(hiTxt,roTxt){if(!voiceOn)return;const T=nativeTTS();
+  if(T){(async()=>{try{
+      if(ttsLang===null){try{const r=await T.isLanguageSupported({lang:'hi-IN'});ttsLang=r&&r.supported?'hi-IN':'en-IN'}catch(e){ttsLang='hi-IN'}}
+      try{await T.stop()}catch(e){}
+      await T.speak({text:ttsLang==='hi-IN'?hiTxt:roTxt,lang:ttsLang,rate:1.1,pitch:1.1,volume:1,queueStrategy:0});
+    }catch(e){console.warn('tts',e);if(ttsLang==='hi-IN'){ttsLang='en-IN';try{await T.speak({text:roTxt,lang:'en-IN',rate:1.1,pitch:1.1,volume:1,queueStrategy:0})}catch(_){}}}})();return}
+  try{const s=window.speechSynthesis;s.cancel();const u=new SpeechSynthesisUtterance(hiTxt);u.lang='hi-IN';u.rate=1.15;u.pitch=1.1;s.speak(u)}catch(e){}}
 function setVoiceBtn(){$('voice').textContent=voiceOn?'Voice on':'Voice off';$('voice').setAttribute('aria-pressed',voiceOn)}
 
 /* ---------- Words ---------- */
@@ -254,7 +264,7 @@ function toReady(){G.state='ready';G.readyT=.7+Math.random()*.9;say('Chidiya… 
 function pick(){let it;do{const fly=Math.random()<.55,pool=ITEMS.filter(i=>i.fly===fly);it=pool[Math.floor(Math.random()*pool.length)]}while(it===G.last);G.last=it;return it}
 function startCall(){const it=G.item=pick();G.state='call';G.t=0;G.dur=Math.max(.9,2.2-.07*G.round);
   $('callHi').textContent=it.hi+' उड़!';$('callRo').textContent=it.ro.toUpperCase()+' UDD!';$('callEn').textContent=it.en;$('call').classList.toggle('fly',false);showCall(true);
-  say('');speak(it.hi+' उड़');sTick();
+  say('');speak(it.hi+' उड़',it.ro+' udd');sTick();
   const acc=Math.max(.78,.94-.012*G.round);
   ais.forEach(a=>{a.ok=Math.random()<acc;const lift=it.fly?a.ok:!a.ok;a.react=lift?G.dur*(.15+Math.random()*.5):null})}
 function resolve(ok,why,pts){G.state='result';G.resT=1.15;showCall(false);
@@ -266,7 +276,7 @@ function resolve(ok,why,pts){G.state='result';G.resT=1.15;showCall(false);
 function lifted(){const it=G.item;if(it.fly)resolve(true,'Shabash! '+it.ro+' udd gaya',10+Math.round(10*(1-G.t/G.dur)));else resolve(false,'Oops! '+it.en.replace(' (trick!)','')+' can\'t fly')}
 function timeUp(){const it=G.item;if(it.fly)resolve(false,'Too slow! '+it.en+' can fly');else resolve(true,'Sahi! '+it.ro+' nahi udta',10)}
 function gameOver(){G.state='over';showCall(false);$('overWhy').textContent=G.why;$('ovScore').textContent=G.score;$('ovBest').textContent=G.best;$('ovRounds').textContent=G.round+1;
-  $('cont').style.display=G.usedCont?'none':'';$('over').classList.remove('hidden');ais.forEach(a=>a.target=1);try{speechSynthesis.cancel()}catch(e){}}
+  $('cont').style.display=G.usedCont?'none':'';$('over').classList.remove('hidden');ais.forEach(a=>a.target=1);stopSpeak()}
 function setHold(v){if(G.hold===v)return;G.hold=v;$('pad').classList.toggle('on',v);$('pad').textContent=v?'Holding':'Hold';you.target=v?0:1;if(v)haptic(12);
   if(G.state==='call'&&!v)lifted();else if(G.state==='wait'&&v)toReady();else if(G.state==='ready'&&!v){G.state='wait';say('Keep it down till the call!')}}
 
@@ -277,7 +287,7 @@ pad.addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();if(!e.repeat&&G.state!=='title'&&G.state!=='over')setHold(true)}});
 addEventListener('keyup',e=>{if(e.code==='Space'){e.preventDefault();setHold(false)}});
 addEventListener('blur',()=>setHold(false));
-$('voice').addEventListener('click',()=>{voiceOn=!voiceOn;try{localStorage.setItem('cu_voice',voiceOn?'1':'0')}catch(e){}setVoiceBtn()});
+$('voice').addEventListener('click',()=>{voiceOn=!voiceOn;if(!voiceOn)stopSpeak();try{localStorage.setItem('cu_voice',voiceOn?'1':'0')}catch(e){}setVoiceBtn()});
 function unlockAudio(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume()}catch(e){}}
 $('play').addEventListener('click',()=>{unlockAudio();Ads.init();$('title').classList.add('hidden');reset()});
 $('again').addEventListener('click',async()=>{unlockAudio();G.games++;$('over').classList.add('hidden');if(G.games%AD_EVERY===0)await Ads.interstitial();setHold(false);reset()});
