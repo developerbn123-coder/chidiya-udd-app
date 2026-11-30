@@ -1,0 +1,24 @@
+{
+  "name": "chidiya-udd",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Chidiya Udd 3D - Android & iOS app (Capacitor + AdMob)",
+  "scripts": {
+    "add:android": "npx cap add android && node scripts/patch-native.js",
+    "add:ios": "npx cap add ios && node scripts/patch-native.js",
+    "sync": "npx cap sync && node scripts/patch-native.js",
+    "open:android": "npx cap open android",
+    "open:ios": "npx cap open ios",
+    "serve": "npx --yes serve www"
+  },
+  "dependencies": {
+    "@capacitor-community/admob": "8.5.1",
+    "@capacitor/android": "8.6.3",
+    "@capacitor/core": "8.6.3",
+    "@capacitor/haptics": "8.0.2",
+    "@capacitor/ios": "8.6.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.6.3"
+  }
+}

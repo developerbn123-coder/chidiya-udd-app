@@ -1,0 +1,28 @@
+name: iOS build check
+
+# Compiles the iOS app for the simulator to prove it builds.
+# Publishing to the App Store still needs your Apple Developer account and signing (see README).
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Prepare iOS project
+        run: |
+          if [ ! -d ios ]; then npx cap add ios; fi
+          node scripts/patch-native.js
+          npx cap sync ios
+          node scripts/patch-native.js
+      - name: Build for simulator (no signing)
+        run: |
+          xcodebuild -project ios/App/App.xcodeproj -scheme App \
+            -destination 'generic/platform=iOS Simulator' \
+            -configuration Debug CODE_SIGNING_ALLOWED=NO build

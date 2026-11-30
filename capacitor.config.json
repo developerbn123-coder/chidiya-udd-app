@@ -1,0 +1,8 @@
+{
+"appId": "com.funkhel.chidiyaudd",
+  "appName": "Chidiya Udd",
+  "webDir": "www",
+  "backgroundColor": "#24121c",
+  "android": { "backgroundColor": "#24121c" },
+  "ios": { "backgroundColor": "#24121c", "contentInset": "never" }
+}
