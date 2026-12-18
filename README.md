@@ -6,6 +6,11 @@ Is project mein koi ad nahi hai, aur app koi data collect nahi karti.
 - `.github/workflows/`: GitHub par free cloud build (Android APK/AAB, website, iOS check)
 - `capacitor.config.json`: app ka naam (`appName`) aur ID (`appId`)
 
+## Game modes
+
+- **Akele khelo:** aap vs Dadi, Chintu, Pinky (computer). 3 lives, best score save hota hai.
+- **Dosto ke saath:** ek hi phone/tablet par 2–4 log. Har khiladi ka apna rangeen Hold button screen ke kone mein, uski taraf ghooma hua. Sab ki 3 lives; jo aakhir tak bacha wo jeeta. Laptop par keys: P1 = A, P2 = L, P3 = Q, P4 = P.
+
 ## Roz ka kaam
 
 1. `www/index.html` mein badlav karo (naye words `FLY` aur `NOFLY` lists mein).

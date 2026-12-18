@@ -49,6 +49,33 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--plum);color:var(
 .btn:active{transform:translateY(3px);box-shadow:0 2px 0 #7a3418}
 .stat{display:flex;justify-content:center;gap:28px;margin:10px 0 6px}.stat div{font-size:14px}.stat b{display:block;font-size:34px;line-height:1}
 .small{font-size:13px;opacity:.7}
+.mp-ui{display:none}
+body.mp .mp-ui{display:block}
+body.mp .top>.panel,body.mp .right .lives,body.mp .bottom .pad,body.mp .hint,body.mp .board{display:none}
+body.mp .call{position:fixed;left:50%;top:50%;width:min(330px,calc(100vw - 24px));transform:translate(-50%,-62%) scale(.96)}
+body.mp .call.show{transform:translate(-50%,-62%)}
+body.mp .msg{position:fixed;left:50%;transform:translateX(-50%);top:calc(50% + 66px);font-size:19px;background:var(--panel);border-radius:14px;padding:4px 14px;width:max-content;max-width:calc(100vw - 24px);min-height:0}
+body.mp .msg:empty{display:none}
+body.mp .right .chip{background:var(--panel)}
+body.mp .right{position:fixed;left:50%;top:calc(50% + 108px);transform:translateX(-50%);flex-direction:row;gap:8px}
+.st{position:fixed;width:150px;height:150px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px;z-index:3;pointer-events:none}
+.st.s0{left:calc(env(safe-area-inset-left) + 8px);bottom:calc(env(safe-area-inset-bottom) + 8px)}
+.st.s1{right:calc(env(safe-area-inset-right) + 8px);top:calc(env(safe-area-inset-top) + 8px);transform:rotate(180deg)}
+.st.s2{left:calc(env(safe-area-inset-left) + 8px);top:calc(env(safe-area-inset-top) + 8px);transform:rotate(90deg)}
+.st.s3{right:calc(env(safe-area-inset-right) + 8px);bottom:calc(env(safe-area-inset-bottom) + 8px);transform:rotate(-90deg)}
+body.mp2 .st.s0{left:calc(50% - 75px)}body.mp2 .st.s1{right:calc(50% - 75px)}
+.stl{background:var(--panel);border-radius:99px;padding:2px 12px;font-size:15px;white-space:nowrap;display:flex;gap:6px;align-items:center}
+.stl .hs{display:flex;gap:2px}.stl .hs svg{width:14px;height:14px}.stl .hs .off{opacity:.2}
+.st.dead{opacity:.45}
+.mpad{pointer-events:auto;width:100px;height:100px;border-radius:50%;border:4px solid rgba(255,255,255,.85);font:inherit;font-size:19px;font-weight:800;color:#fff;background:var(--c);box-shadow:0 6px 0 rgba(0,0,0,.35),0 10px 24px rgba(0,0,0,.45);cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:none;transition:transform .08s}
+.mpad.on{transform:translateY(5px) scale(.96);box-shadow:0 1px 0 rgba(0,0,0,.35),0 4px 12px rgba(0,0,0,.45);border-color:#fff4e0}
+.mpad small{display:block;font-size:12px;font-weight:600;opacity:.85}
+.mpick{display:none;margin:6px 0 2px}.mpick.show{display:block}
+.mpick .btn{min-width:84px}
+.scores{list-style:none;padding:0;margin:12px auto 14px;max-width:260px;text-align:left}
+.scores li{display:flex;justify-content:space-between;gap:12px;padding:6px 12px;border-radius:12px;font-size:18px}
+.scores li:first-child{background:#ffe6a8;font-weight:800}
+.scores i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px;background:var(--c)}
 @media(max-width:600px){.top{grid-template-columns:1fr auto}.call{grid-column:1/-1;grid-row:2}.pad{width:104px;height:104px}}
 @media(prefers-reduced-motion:reduce){.call,.pad{transition:none}}
 </style>
@@ -59,7 +86,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--plum);color:var(
   <div class="top">
     <div class="panel"><div class="lbl">Score</div><div id="score" class="big">0</div><div class="sub">Best <b id="best">0</b> · <span id="combo">×1</span></div></div>
     <div class="call" id="call" aria-live="assertive"><div class="hi" id="callHi"></div><div class="ro" id="callRo"></div><div class="en" id="callEn"></div><div class="bar"><i id="bar"></i></div></div>
-    <div class="right"><div class="lives panel" id="lives" aria-label="Lives"></div><button id="voice" class="chip" type="button" aria-pressed="true">Voice on</button></div>
+    <div class="right"><div class="lives panel" id="lives" aria-label="Lives"></div><button id="voice" class="chip" type="button" aria-pressed="true">Voice on</button><button id="mpQuit" class="chip mp-ui" type="button">Menu</button></div>
   </div>
   <div class="bottom">
     <div class="board" id="board"></div>
@@ -67,6 +94,13 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--plum);color:var(
     <button id="pad" class="pad" type="button" aria-label="Hold to keep your finger down">Hold</button>
     <div class="hint">or hold Space · drag the courtyard to look around</div>
   </div>
+</div>
+
+<div class="mp-ui" id="mpStations">
+  <div class="st s0" style="--c:#14a3a0"><div class="stl"><b class="nm">P1</b><span class="sc">0</span><span class="hs"></span></div><button class="mpad" type="button" data-i="0">Hold<small class="kb">A</small></button></div>
+  <div class="st s1" style="--c:#1f6fb2"><div class="stl"><b class="nm">P2</b><span class="sc">0</span><span class="hs"></span></div><button class="mpad" type="button" data-i="1">Hold<small class="kb">L</small></button></div>
+  <div class="st s2" style="--c:#7b2d8b"><div class="stl"><b class="nm">P3</b><span class="sc">0</span><span class="hs"></span></div><button class="mpad" type="button" data-i="2">Hold<small class="kb">Q</small></button></div>
+  <div class="st s3" style="--c:#e4407b"><div class="stl"><b class="nm">P4</b><span class="sc">0</span><span class="hs"></span></div><button class="mpad" type="button" data-i="3">Hold<small class="kb">P</small></button></div>
 </div>
 
 <div class="ov" id="title">
@@ -79,7 +113,12 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--plum);color:var(
       <li>It flies, like <b>Tota</b> or <b>Hawai Jahaz</b>? Lift before the bar runs out. Faster lift, more points.</li>
       <li>It can't fly, like <b>Haathi</b> or <b>Kursi</b>? Keep holding till the bar ends. Watch out for tricks.</li>
     </ol>
-    <button class="btn" id="play" type="button">Play</button>
+    <button class="btn" id="play" type="button">Akele khelo</button>
+    <button class="btn alt" id="mpBtn" type="button">Dosto ke saath</button>
+    <div class="mpick" id="mpPick">
+      <p class="small">Phone ko beech mein rakho. Har khiladi apne rang wale button par ungli rakhe.</p>
+      <button class="btn alt" type="button" data-n="2">2 log</button><button class="btn alt" type="button" data-n="3">3 log</button><button class="btn alt" type="button" data-n="4">4 log</button>
+    </div>
     <div class="small" id="titleBest"></div>
   </div>
 </div>
@@ -94,6 +133,15 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--plum);color:var(
   </div>
 </div>
 
+
+<div class="ov hidden" id="mpOver">
+  <div class="card">
+    <h1 id="mpWin">P1 jeeta!</h1>
+    <ol class="scores" id="mpScores"></ol>
+    <button class="btn alt" id="mpAgain" type="button">Phir se khelo</button>
+    <button class="btn" id="mpMenu" type="button">Menu</button>
+  </div>
+</div>
 
 <script src="three.min.js"></script>
 <script>
@@ -189,7 +237,8 @@ const P=[{name:'You',a:0,skin:0xf1c27d,sleeve:0x14a3a0},{name:'Dadi',a:-Math.PI/
 P.forEach(pl=>{pl.hand=makeHand(pl.skin,pl.sleeve);pl.hand.position.set(Math.sin(pl.a)*1.3,TOP,Math.cos(pl.a)*1.3);pl.hand.rotation.y=pl.a;scene.add(pl.hand);
   pl.tag=tagSprite();pl.tag.position.set(Math.sin(pl.a)*1.9,TOP+1.4,Math.cos(pl.a)*1.9);if(pl.name==='You'){pl.tag.position.set(0,TOP+1.2,.5);pl.tag.visible=false}scene.add(pl.tag);pl.lift=1;pl.target=1;pl.pts=0;pl.flash=0});
 const you=P[0],ais=P.slice(1);
-function redrawTags(){you.tag.visible=you.flash>0;P.forEach(pl=>drawTag(pl.tag,pl.flash>0?pl.flashText:pl.name,pl.flash>0?pl.flashCol:(pl===you?'#14a3a0':'#fff4e0')))}
+const M={on:false,n:2,pl:[],state:'off',item:null,last:null,t:0,dur:2,readyT:0,resT:0,round:0};
+function redrawTags(){if(M.on){P.forEach(pl=>{pl.tag.visible=pl.mp!=null})}else you.tag.visible=you.flash>0;P.forEach(pl=>drawTag(pl.tag,pl.flash>0?pl.flashText:pl.name,pl.flash>0?pl.flashCol:(pl===you?'#14a3a0':'#fff4e0')))}
 function flashTag(pl,text,col){pl.flash=1.1;pl.flashText=text;pl.flashCol=col;redrawTags()}
 
 /* ---------- Birds ---------- */
@@ -241,7 +290,7 @@ function lifted(){const it=G.item;if(it.fly)resolve(true,'Shabash! '+it.ro+' udd
 function timeUp(){const it=G.item;if(it.fly)resolve(false,'Too slow! '+it.en+' can fly');else resolve(true,'Sahi! '+it.ro+' nahi udta',10)}
 function gameOver(){G.state='over';showCall(false);$('overWhy').textContent=G.why;$('ovScore').textContent=G.score;$('ovBest').textContent=G.best;$('ovRounds').textContent=G.round+1;
   $('cont').style.display=G.usedCont?'none':'';$('over').classList.remove('hidden');ais.forEach(a=>a.target=1);stopSpeak()}
-function setHold(v){if(G.hold===v)return;G.hold=v;$('pad').classList.toggle('on',v);$('pad').textContent=v?'Holding':'Hold';you.target=v?0:1;if(v)haptic(12);
+function setHold(v){if(M.on||G.hold===v)return;G.hold=v;$('pad').classList.toggle('on',v);$('pad').textContent=v?'Holding':'Hold';you.target=v?0:1;if(v)haptic(12);
   if(G.state==='call'&&!v)lifted();else if(G.state==='wait'&&v)toReady();else if(G.state==='ready'&&!v){G.state='wait';say('Keep it down till the call!')}}
 
 const pad=$('pad');
@@ -261,10 +310,80 @@ try{if(window.Capacitor&&window.Capacitor.isNativePlatform()){document.querySele
 setVoiceBtn();hud();$('titleBest').textContent=G.best?'Your best: '+G.best:'';
 document.fonts&&document.fonts.load('800 38px "Baloo 2"').then(redrawTags,redrawTags);redrawTags();
 
+
+/* ---------- Multiplayer (2-4 players on one device) ---------- */
+const SEAT=[0,2,1,3]; // P1 front, P2 back, P3 left, P4 right (indexes into P)
+const COLS=['#14a3a0','#1f6fb2','#7b2d8b','#e4407b'];
+const stEls=[...document.querySelectorAll('.st')];
+function mpHud(){M.pl.forEach(p=>{const el=stEls[p.i];el.querySelector('.sc').textContent=p.pts;
+  el.querySelector('.hs').innerHTML=[0,1,2].map(k=>heart.replace('<svg','<svg class="'+(k<p.lives?'':'off')+'"')).join('');
+  el.classList.toggle('dead',!p.alive)})}
+function mpPadUI(p){const b=stEls[p.i].querySelector('.mpad');b.classList.toggle('on',p.hold);b.firstChild.textContent=!p.alive?'Out':p.hold?'Holding':'Hold'}
+function alivePl(){return M.pl.filter(p=>p.alive)}
+function mpStart(n){M.on=true;M.n=n;M.round=0;M.last=null;G.state='mp';
+  document.body.classList.add('mp');document.body.classList.toggle('mp2',n===2);
+  stEls.forEach((el,i)=>el.style.display=i<n?'':'none');
+  P.forEach(pl=>{pl.mp=null;pl.hand.visible=false;pl.tag.visible=false;pl.target=1;pl.flash=0});
+  M.pl=[];for(let i=0;i<n;i++){const pl=P[SEAT[i]];pl.mp=i;pl.name='P'+(i+1);pl.hand.visible=true;
+    M.pl.push({i,pl,lives:3,pts:0,hold:false,alive:true,lift:null,res:null})}
+  M.pl.forEach(mpPadUI);mpHud();redrawTags();cam.el=1.05;cam.th=0;mpWait()}
+function mpStop(){M.on=false;M.state='off';document.body.classList.remove('mp','mp2');showCall(false);
+  const names=['You','Dadi','Chintu','Pinky'];P.forEach((pl,k)=>{pl.mp=null;pl.name=names[k];pl.hand.visible=true;pl.target=1;pl.flash=0});
+  cam.el=.62;redrawTags();stopSpeak()}
+function mpWait(){M.state='wait';showCall(false);
+  if(alivePl().every(p=>p.hold))mpReady();else say('Sab apni ungli rakho')}
+function mpReady(){M.state='ready';M.readyT=.8+Math.random()*1;say('Chidiya… chidiya…')}
+function mpCall(){let it;do{const fly=Math.random()<.55,pool=ITEMS.filter(x=>x.fly===fly);it=pool[Math.floor(Math.random()*pool.length)]}while(it===M.last);
+  M.last=M.item=it;M.state='call';M.t=0;M.dur=Math.max(1.1,2.4-.06*M.round);
+  $('callHi').textContent=it.hi+' उड़!';$('callRo').textContent=it.ro.toUpperCase()+' UDD!';$('callEn').textContent=it.en;showCall(true);
+  say('');speak(it.hi+' उड़',it.ro+' udd');sTick();M.pl.forEach(p=>{p.lift=null;p.res=null})}
+function mpWrong(p){p.res='bad';p.lives--;flashTag(p.pl,'Oops!','#ff5a4e');sBad();haptic(200);cam.shake=reduce?0:.25}
+function mpRight(p,gain){p.res='ok';p.pts+=gain;flashTag(p.pl,'+'+gain,COLS[p.i])}
+function mpHold(i,v){const p=M.pl[i];if(!M.on||!p||p.hold===v)return;p.hold=v;
+  if(!p.alive){mpPadUI(p);return}
+  p.pl.target=v?0:1;if(v)haptic(12);mpPadUI(p);
+  if(M.state==='wait'&&v){if(alivePl().every(q=>q.hold))mpReady()}
+  else if(M.state==='ready'&&!v){M.state='wait';say(p.pl.name+', ungli call tak rakho!')}
+  else if(M.state==='call'&&!v&&p.lift==null){p.lift=M.t;
+    if(M.item.fly)mpRight(p,10+Math.round(10*(1-M.t/M.dur)));else mpWrong(p);
+    mpHud();if(alivePl().every(q=>q.lift!=null))mpResolve()}}
+function mpResolve(){const it=M.item;M.state='result';M.resT=1.7;showCall(false);
+  alivePl().forEach(p=>{if(p.lift==null){if(it.fly)mpWrong(p);else mpRight(p,10)}});
+  const bad=alivePl().filter(p=>p.res==='bad');
+  if(it.fly)spawnBird(it.col||0x9b6a3c);
+  if(!bad.length){sGood();say(it.fly?'Shabash sabko! '+it.ro+' udd gaya':'Sab sahi! '+it.ro+' nahi udta','good')}
+  else say((it.fly?it.en+' udta hai! ':it.en.replace(' (trick!)','')+' nahi udta! ')+'Galti: '+bad.map(p=>p.pl.name).join(', '),'bad');
+  M.pl.forEach(p=>{if(p.alive&&p.lives<=0){p.alive=false;p.pl.target=1}mpPadUI(p)});mpHud()}
+function mpAfter(){const al=alivePl();
+  if(al.length<=1){mpOver(al[0]||null);return}
+  M.round++;mpWait()}
+function mpOver(w){M.state='over';showCall(false);stopSpeak();
+  const ranked=[...M.pl].sort((a,b)=>(b.alive-a.alive)||(b.pts-a.pts));
+  $('mpWin').textContent=w?w.pl.name+' jeeta! 🎉':'Barabar!';
+  $('mpScores').innerHTML=ranked.map(p=>'<li style="--c:'+COLS[p.i]+'"><span><i></i>'+p.pl.name+'</span><b>'+p.pts+'</b></li>').join('');
+  $('mpOver').classList.remove('hidden');sGood()}
+document.querySelectorAll('.mpad').forEach(b=>{const i=+b.dataset.i;
+  b.addEventListener('pointerdown',e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch(_){}mpHold(i,true)});
+  ['pointerup','pointercancel','lostpointercapture'].forEach(n=>b.addEventListener(n,()=>mpHold(i,false)));
+  b.addEventListener('contextmenu',e=>e.preventDefault())});
+const MPKEYS={KeyA:0,KeyL:1,KeyQ:2,KeyP:3};
+addEventListener('keydown',e=>{if(M.on&&e.code in MPKEYS){e.preventDefault();if(!e.repeat)mpHold(MPKEYS[e.code],true)}});
+addEventListener('keyup',e=>{if(M.on&&e.code in MPKEYS){e.preventDefault();mpHold(MPKEYS[e.code],false)}});
+function mpReleaseAll(){M.pl.forEach(p=>mpHold(p.i,false))}
+addEventListener('blur',mpReleaseAll);document.addEventListener('visibilitychange',()=>{if(document.hidden)mpReleaseAll()});
+$('mpBtn').addEventListener('click',()=>{$('mpPick').classList.toggle('show')});
+document.querySelectorAll('#mpPick [data-n]').forEach(b=>b.addEventListener('click',()=>{unlockAudio();$('title').classList.add('hidden');mpStart(+b.dataset.n)}));
+$('mpAgain').addEventListener('click',()=>{unlockAudio();$('mpOver').classList.add('hidden');mpStart(M.n)});
+function toMenu(){mpStop();$('mpOver').classList.add('hidden');$('title').classList.remove('hidden');G.state='title';$('titleBest').textContent=G.best?'Your best: '+G.best:''}
+$('mpMenu').addEventListener('click',toMenu);$('mpQuit').addEventListener('click',toMenu);
+
 /* ---------- Loop ---------- */
 const clock=new THREE.Clock(),tgt=new THREE.Vector3(0,1.15,0);let el=0;
 function frame(){requestAnimationFrame(frame);const dt=Math.min(.05,clock.getDelta());el+=dt;
-  if(G.state==='ready'){G.readyT-=dt;if(G.readyT<=0)startCall()}
+  if(M.on){if(M.state==='ready'){M.readyT-=dt;if(M.readyT<=0)mpCall()}
+    else if(M.state==='call'){M.t+=dt;$('bar').style.transform='scaleX('+Math.max(0,1-M.t/M.dur)+')';if(M.t>=M.dur)mpResolve()}
+    else if(M.state==='result'){M.resT-=dt;if(M.resT<=0)mpAfter()}}
+  else if(G.state==='ready'){G.readyT-=dt;if(G.readyT<=0)startCall()}
   else if(G.state==='call'){G.t+=dt;$('bar').style.transform='scaleX('+Math.max(0,1-G.t/G.dur)+')';ais.forEach(a=>{if(a.react!=null&&G.t>=a.react)a.target=1});if(G.t>=G.dur)timeUp()}
   else if(G.state==='result'){G.resT-=dt;if(G.resT<=0){if(G.dead)gameOver();else{G.round++;toWait()}}}
   else if(G.state==='title'){cam.th+=dt*.12}
