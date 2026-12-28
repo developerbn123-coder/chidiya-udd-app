@@ -3,8 +3,9 @@
 // Safe to run any number of times. Run after `npx cap add ...` and after `npx cap sync`.
 //   Icons/splash: resources/android/res -> android/app/src/main/res
 //                 resources/ios         -> ios/App/App/Assets.xcassets
-//   Version:      versionName = "version" in package.json
-//                 versionCode = APP_VERSION_CODE env var (the GitHub workflow sets it to the run number)
+//   Version:      versionName / MARKETING_VERSION = "version" in package.json
+//                 versionCode / CURRENT_PROJECT_VERSION = APP_VERSION_CODE env var (the GitHub workflows set it to the run number)
+//   iOS signing:  DEVELOPMENT_TEAM = APPLE_TEAM_ID env var (set by the iOS workflow)
 const fs = require('fs');
 const path = require('path');
 
@@ -36,6 +37,34 @@ if (fs.existsSync(gradle)) {
   g = g.replace(/versionName\s+"[^"]*"/, 'versionName "' + pkg.version + '"');
   fs.writeFileSync(gradle, g);
   done.push(`Android version ${pkg.version} (code ${code > 0 ? code : 'unchanged'})`);
+}
+
+const pbx = path.join(root, 'ios/App/App.xcodeproj/project.pbxproj');
+if (fs.existsSync(pbx)) {
+  const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+  const code = parseInt(process.env.APP_VERSION_CODE || '', 10);
+  const team = (process.env.APPLE_TEAM_ID || '').trim();
+  let x = fs.readFileSync(pbx, 'utf8');
+  x = x.replace(/MARKETING_VERSION = [^;]+;/g, 'MARKETING_VERSION = ' + pkg.version + ';');
+  if (code > 0) x = x.replace(/CURRENT_PROJECT_VERSION = [^;]+;/g, 'CURRENT_PROJECT_VERSION = ' + code + ';');
+  // iPhone only: avoids the extra iPad screenshots App Store asks for (the game still opens on iPad).
+  x = x.replace(/TARGETED_DEVICE_FAMILY = [^;]+;/g, 'TARGETED_DEVICE_FAMILY = 1;');
+  if (team) {
+    x = x.replace(/\n\s*DEVELOPMENT_TEAM = [^;]*;/g, '');
+    x = x.replace(/(\n(\s*)CODE_SIGN_STYLE = Automatic;)/g, '$1\n$2DEVELOPMENT_TEAM = ' + team + ';');
+  }
+  fs.writeFileSync(pbx, x);
+  done.push(`iOS version ${pkg.version} (build ${code > 0 ? code : 'unchanged'}${team ? ', team ' + team : ''})`);
+}
+const iosPlist = path.join(root, 'ios/App/App/Info.plist');
+if (fs.existsSync(iosPlist)) {
+  let x = fs.readFileSync(iosPlist, 'utf8');
+  // The game uses no encryption beyond what iOS itself does, so App Store skips the export-compliance question.
+  if (!/ITSAppUsesNonExemptEncryption/.test(x)) {
+    x = x.replace(/<\/dict>\s*<\/plist>\s*$/, '\t<key>ITSAppUsesNonExemptEncryption</key>\n\t<false/>\n</dict>\n</plist>\n');
+    fs.writeFileSync(iosPlist, x);
+  }
+  done.push('iOS Info.plist');
 }
 
 console.log('patch-native: ' + (done.length ? done.join(', ') : 'nothing to patch yet'));

@@ -63,12 +63,15 @@ Play Console mein:
 - *Privacy policy URL:* upar wala privacy.html link
 - Naye personal account par pehle 12+ testers ke saath 14 din closed testing
 
-## iPhone app
+## iPhone app (bina Mac ke)
 
-Mac + Xcode chahiye:
-```bash
-npm install
-npm run add:ios      # sirf pehli baar; baad mein: npm run sync
-npm run open:ios
-```
-Xcode mein Signing & Capabilities → apni Apple Developer Team → Product → Archive → App Store Connect par upload.
+GitHub ka cloud Mac app banata hai aur App Store Connect (TestFlight) par bhej deta hai.
+
+1. Apple Developer Program ($99/saal) join karo: developer.apple.com/programs/enroll
+2. **Team ID:** developer.apple.com → Account → Membership details (10 letters, jaise `AB12CD34EF`).
+3. **Bundle ID register karo:** developer.apple.com → Certificates, IDs & Profiles → Identifiers → + → App IDs → App → Explicit: `com.funkhel.chidiyaudd`.
+4. **App Store Connect mein app banao:** appstoreconnect.apple.com → Apps → + → New App → iOS, naam `Chidiya Udd 3D`, Bundle ID upar wala, SKU `chidiyaudd`.
+5. **API key:** App Store Connect → Users and Access → Integrations → App Store Connect API → Team Keys → + → Access: **Admin** → Generate. `.p8` file download karo (sirf ek baar milti hai), Key ID aur Issuer ID note karo.
+6. GitHub repo → Settings → Secrets and variables → Actions mein 4 secrets: `APPLE_TEAM_ID`, `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8` (.p8 file ka poora text).
+7. GitHub → Actions → **iOS app** → Run workflow. ~15 min baad build App Store Connect → TestFlight mein dikhega.
+8. iPhone par **TestFlight** app se install karke test karo, phir App Store Connect se review ke liye bhejo.
