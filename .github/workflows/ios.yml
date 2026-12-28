@@ -32,11 +32,13 @@ jobs:
           cache: npm
 
       - name: Check secrets
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
         run: |
           for v in APPLE_TEAM_ID ASC_KEY_ID ASC_ISSUER_ID; do
             if [ -z "${!v}" ]; then echo "::error::Secret $v is missing. Add it in Settings -> Secrets and variables -> Actions."; exit 1; fi
           done
-          if [ -z "${{ secrets.ASC_KEY_P8 }}" ]; then echo "::error::Secret ASC_KEY_P8 is missing."; exit 1; fi
+          if [ -z "$ASC_KEY_P8" ]; then echo "::error::Secret ASC_KEY_P8 is missing."; exit 1; fi
 
       - run: npm ci
 
@@ -48,21 +50,29 @@ jobs:
           node scripts/patch-native.js
 
       - name: Save App Store Connect key
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
         run: |
           mkdir -p "$RUNNER_TEMP/keys"
-          printf '%s\n' "${{ secrets.ASC_KEY_P8 }}" > "$RUNNER_TEMP/keys/AuthKey_${ASC_KEY_ID}.p8"
+          printf '%s\n' "$ASC_KEY_P8" > "$RUNNER_TEMP/keys/AuthKey_${ASC_KEY_ID}.p8"
           echo "ASC_KEY_PATH=$RUNNER_TEMP/keys/AuthKey_${ASC_KEY_ID}.p8" >> "$GITHUB_ENV"
 
       - name: Build (archive)
         run: |
-          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
-            -destination 'generic/platform=iOS' \
-            -archivePath "$RUNNER_TEMP/App.xcarchive" \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath "$ASC_KEY_PATH" \
-            -authenticationKeyID "$ASC_KEY_ID" \
-            -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
-            archive
+          COMMON=(-project ios/App/App.xcodeproj -scheme App -configuration Release
+                  -destination 'generic/platform=iOS'
+                  -archivePath "$RUNNER_TEMP/App.xcarchive")
+          AUTH=(-allowProvisioningUpdates
+                -authenticationKeyPath "$ASC_KEY_PATH"
+                -authenticationKeyID "$ASC_KEY_ID"
+                -authenticationKeyIssuerID "$ASC_ISSUER_ID")
+          if ! xcodebuild "${COMMON[@]}" "${AUTH[@]}" archive; then
+            # A signed archive needs a development profile, which Apple only issues if the team
+            # has a registered device. Archive unsigned instead; the export step signs for the App Store.
+            echo "::warning::Signed archive failed (often: no registered devices on the team). Retrying unsigned; the upload step signs it."
+            rm -rf "$RUNNER_TEMP/App.xcarchive"
+            xcodebuild "${COMMON[@]}" CODE_SIGNING_ALLOWED=NO archive
+          fi
 
       - name: Upload to App Store Connect (TestFlight)
         run: |
