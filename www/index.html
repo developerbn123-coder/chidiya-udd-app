@@ -13,7 +13,7 @@
    LAYOUT: score left, lives right, callout card centred on top, big hold pad at the bottom thumb zone */
 :root{color-scheme:dark;--plum:#24121c;--panel:rgba(36,16,26,.78);--cream:#fff4e0;--mari:#ffb21a;--teal:#14a3a0;--red:#ff5a4e;--terra:#b4532a}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;overflow:hidden;background:var(--plum);color:var(--cream);font:16px/1.4 "Baloo 2",system-ui,sans-serif}
+html,body{margin:0;height:100%;overflow:hidden;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;background:var(--plum);color:var(--cream);font:16px/1.4 "Baloo 2",system-ui,sans-serif}
 #cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
 .hud{position:fixed;inset:0;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;padding:calc(env(safe-area-inset-top) + 12px) calc(env(safe-area-inset-right) + 12px) calc(env(safe-area-inset-bottom) + 14px) calc(env(safe-area-inset-left) + 12px)}
 .top{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:start}.top>.panel{justify-self:start}
@@ -293,10 +293,20 @@ function gameOver(){G.state='over';showCall(false);$('overWhy').textContent=G.wh
 function setHold(v){if(M.on||G.hold===v)return;G.hold=v;$('pad').classList.toggle('on',v);$('pad').textContent=v?'Holding':'Hold';you.target=v?0:1;if(v)haptic(12);
   if(G.state==='call'&&!v)lifted();else if(G.state==='wait'&&v)toReady();else if(G.state==='ready'&&!v){G.state='wait';say('Keep it down till the call!')}}
 
+/* Hold buttons: touch events for fingers (each finger tracked by id, so several people can hold
+   at once on iPhone), pointer events only for mouse/pen. */
+function bindHold(el,set){const ids=new Set();
+  el.addEventListener('touchstart',e=>{e.preventDefault();for(const t of e.changedTouches)ids.add(t.identifier);set(true)},{passive:false});
+  const tEnd=e=>{e.preventDefault();for(const t of e.changedTouches)ids.delete(t.identifier);if(!ids.size)set(false)};
+  el.addEventListener('touchend',tEnd,{passive:false});el.addEventListener('touchcancel',tEnd,{passive:false});
+  el.addEventListener('pointerdown',e=>{if(e.pointerType==='touch')return;e.preventDefault();try{el.setPointerCapture(e.pointerId)}catch(_){}set(true)});
+  ['pointerup','pointercancel','lostpointercapture'].forEach(n=>el.addEventListener(n,e=>{if(e.pointerType!=='touch')set(false)}));
+  el.addEventListener('contextmenu',e=>e.preventDefault())}
+// stop iOS pinch-zoom / scroll from cancelling touches while people hold buttons
+['gesturestart','gesturechange','gestureend'].forEach(n=>document.addEventListener(n,e=>e.preventDefault(),{passive:false}));
+document.addEventListener('touchmove',e=>{if(e.target.closest&&e.target.closest('.pad,.mpad'))e.preventDefault()},{passive:false});
 const pad=$('pad');
-pad.addEventListener('pointerdown',e=>{e.preventDefault();try{pad.setPointerCapture(e.pointerId)}catch(_){}setHold(true)});
-['pointerup','pointercancel','lostpointercapture'].forEach(n=>pad.addEventListener(n,()=>setHold(false)));
-pad.addEventListener('contextmenu',e=>e.preventDefault());
+bindHold(pad,setHold);
 addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();if(!e.repeat&&G.state!=='title'&&G.state!=='over')setHold(true)}});
 addEventListener('keyup',e=>{if(e.code==='Space'){e.preventDefault();setHold(false)}});
 addEventListener('blur',()=>setHold(false));
@@ -362,10 +372,7 @@ function mpOver(w){M.state='over';showCall(false);stopSpeak();
   $('mpWin').textContent=w?w.pl.name+' jeeta! 🎉':'Barabar!';
   $('mpScores').innerHTML=ranked.map(p=>'<li style="--c:'+COLS[p.i]+'"><span><i></i>'+p.pl.name+'</span><b>'+p.pts+'</b></li>').join('');
   $('mpOver').classList.remove('hidden');sGood()}
-document.querySelectorAll('.mpad').forEach(b=>{const i=+b.dataset.i;
-  b.addEventListener('pointerdown',e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch(_){}mpHold(i,true)});
-  ['pointerup','pointercancel','lostpointercapture'].forEach(n=>b.addEventListener(n,()=>mpHold(i,false)));
-  b.addEventListener('contextmenu',e=>e.preventDefault())});
+document.querySelectorAll('.mpad').forEach(b=>{const i=+b.dataset.i;bindHold(b,v=>mpHold(i,v))});
 const MPKEYS={KeyA:0,KeyL:1,KeyQ:2,KeyP:3};
 addEventListener('keydown',e=>{if(M.on&&e.code in MPKEYS){e.preventDefault();if(!e.repeat)mpHold(MPKEYS[e.code],true)}});
 addEventListener('keyup',e=>{if(M.on&&e.code in MPKEYS){e.preventDefault();mpHold(MPKEYS[e.code],false)}});
